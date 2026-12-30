@@ -1,16 +1,12 @@
 <ion-header>
   <ion-toolbar color="primary">
-    <ion-title>🕒 Storico Sessioni</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="load()">
-        <ion-icon name="refresh-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/report" text="Indietro"></ion-back-button></ion-buttons>
+    <ion-title>Storico</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content style="--background:#faf7ed;">
-  <div class="ion-padding">
+<ion-content>
+  <div class="pagina">
     <div *ngIf="loading" style="text-align:center;padding:32px;">
       <ion-spinner name="crescent" color="primary"></ion-spinner>
       <p>Caricamento...</p>
@@ -29,7 +25,7 @@
           <p style="font-size:12px;color:#6c757d;">{{s.createdAt | date:'dd/MM/yyyy HH:mm'}}</p>
           <p style="font-size:12px;">📍 {{s.camp.lat.toFixed(4)}}, {{s.camp.lng.toFixed(4)}}</p>
         </ion-label>
-        <ion-button slot="end" fill="clear" color="danger" (click)="$event.stopPropagation(); deleteSession(s)">
+        <ion-button slot="end" fill="clear" color="danger" aria-label="Elimina" (click)="$event.stopPropagation(); deleteSession(s)">
           <ion-icon name="trash-outline"></ion-icon>
         </ion-button>
       </ion-item>
@@ -43,9 +39,9 @@
         <div *ngIf="s.risks" style="margin-top:12px;">
           <h3 style="color:#386641;">⚠️ Rischi</h3>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <ion-badge *ngFor="let item of [s.risks.flood, s.risks.wind, s.risks.seismic]"
-              [color]="item.level === 'nessuno' ? 'medium' : item.level === 'basso' ? 'success' : item.level === 'medio' ? 'warning' : 'danger'">
-              {{item.icon}} {{item.name}}: {{levelLabel(item.level)}}
+            <ion-badge *ngFor="let item of voci(s.risks)"
+              [color]="colore(item.level)">
+              {{item.icon}} {{item.name}}: {{livelli[item.level]}}
             </ion-badge>
           </div>
         </div>

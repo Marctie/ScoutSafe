@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>ScoutSafe: uscite e campi scout, anche senza rete</title>
+<meta name="description" content="Organizza l'uscita, tieni insieme il gruppo e controlla i rischi del campo. Si installa su Android e iPhone e funziona anche senza rete."/>
+<meta name="theme-color" content="#386641"/>
+<meta property="og:title" content="ScoutSafe"/>
+<meta property="og:description" content="Uscite e campi scout, anche dove il telefono non prende."/>
+<meta property="og:image" content="https://scoutsafe.marcopeluso99.workers.dev/app/icons/icon-512x512.png"/>
+<meta name="apple-mobile-web-app-title" content="ScoutSafe"/>
+<link rel="manifest" href="/app/manifest.webmanifest"/>
+<link rel="icon" href="/app/icons/icon-96x96.png"/>
+<link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png"/>
+<link rel="stylesheet" href="/stile.css"/>
+<script src="/sito.js" defer></script>
+</head>
+<body>
+<header class="testata"><a class="marchio" href="/"><img src="/app/icons/icon-96x96.png" alt="" width="36" height="36"/>ScoutSafe</a><nav><a href="#installa">Installa</a><a href="/app/assets/manuale-utente">Manuale</a><a class="tasto piccolo" href="/app/">Apri l'app</a></nav></header>
+
+<section class="eroe"><div class="dentro due">
+  <div>
+    <h1>L'uscita continua anche quando il telefono non prende</h1>
+    <p>Piano, chat del gruppo, appello, mappa e SOS in un'app sola. Si prepara a casa, si porta nel bosco, si sincronizza da sola quando torna la rete.</p>
+    <p class="tasti"><button class="tasto chiaro" id="installa-ora" hidden>Installa ScoutSafe</button><a class="tasto chiaro" id="apri" href="/app/">Apri l'app</a><a class="tasto bordo" href="#installa">Come si installa</a></p>
+    <p class="nota">Gratuita, per Android, iPhone e computer. Serve un account.</p>
+  </div>
+  <img class="telefono" src="/schermate/piano.webp" alt="Il piano di un'uscita con destinazione, orari e mappa" width="390" height="844"/>
+</div></section>
+
+<main>
+<section class="dentro"><h2>Dal ritrovo al rientro</h2>
+  <div class="storia">
+    <figure><img class="telefono" src="/schermate/uscite.webp" alt="Elenco delle uscite" width="390" height="844" loading="lazy"/><figcaption><h3>Crea l'uscita e invita</h3><p>Destinazione, ritrovo, rientro e contatto di emergenza. Gli altri entrano con un link, un codice o un QR, che funziona anche senza rete.</p></figcaption></figure>
+    <figure><img class="telefono" src="/schermate/chat.webp" alt="Chat dell'uscita" width="390" height="844" loading="lazy"/><figcaption><h3>Parla con il gruppo</h3><p>Senza rete i messaggi restano in attesa e partono da soli. Se siete vicini, passateveli con il QR.</p></figcaption></figure>
+    <figure><img class="telefono" src="/schermate/persone.webp" alt="Appello e posizioni dei partecipanti" width="390" height="844" loading="lazy"/><figcaption><h3>Controlla che ci siano tutti</h3><p>Appello con un tocco, posizione condivisa solo da chi vuole, avviso se all'ora prevista nessuno ha segnato il rientro.</p></figcaption></figure>
+    <figure><img class="telefono" src="/schermate/rischi.webp" alt="Analisi dei rischi del campo" width="390" height="844" loading="lazy"/><figcaption><h3>Scegli bene il campo</h3><p>Pioggia, vento, temperatura, neve e terremoti per il punto esatto, consigli sui nodi e rapporto in PDF.</p></figcaption></figure>
+  </div>
+</section>
+
+<section class="fascia" id="installa"><div class="dentro">
+  <h2>Installa ScoutSafe</h2>
+  <p>Non passa dagli store: si aggiunge alla schermata Home dal browser, in meno di un minuto.</p>
+  <div class="schede" role="tablist" aria-label="Il tuo dispositivo">
+    <button role="tab" id="t-android" aria-controls="p-android" aria-selected="true">Android</button><button role="tab" id="t-ios" aria-controls="p-ios" aria-selected="false">iPhone e iPad</button><button role="tab" id="t-pc" aria-controls="p-pc" aria-selected="false">Computer</button>
+  </div>
+  <div role="tabpanel" id="p-android" aria-labelledby="t-android">
+    <ol class="passi">
+      <li><h3>Apri l'app in Chrome</h3><p>Tocca <a href="/app/">Apri l'app</a>. Se il link ti è arrivato in una chat, scegli «Apri in Chrome».</p></li>
+      <li><h3>Tocca i tre puntini</h3><p>Sono in alto a destra. Se compare già il tasto <b>Installa</b>, usa quello e salta al punto 4.</p><svg viewBox="0 0 260 64" role="img" aria-label="Barra di Chrome con i tre puntini a destra"><rect width="260" height="64" rx="12" fill="#e9e4d0"/><rect x="14" y="16" width="190" height="32" rx="16" fill="#fff"/><text x="30" y="37" font-size="13" fill="#5b6455">scoutsafe…</text><circle cx="232" cy="32" r="19" fill="none" stroke="#bc6c25" stroke-width="3"/><g fill="#23301f"><circle cx="232" cy="23" r="2.7"/><circle cx="232" cy="32" r="2.7"/><circle cx="232" cy="41" r="2.7"/></g></svg></li>
+      <li><h3>Aggiungi a schermata Home</h3><p>Poi conferma con <b>Installa</b>. In alcune versioni la voce si chiama direttamente «Installa app».</p></li>
+      <li><h3>Apri dall'icona e registrati</h3><p>Scegli nome, email e password e <b>scrivi su carta il codice di recupero</b>.</p></li>
+      <li><h3>Attiva le notifiche</h3><p>Profilo → Notifiche → <b>Consenti</b>. Con «Mandami una prova» controlli che arrivino.</p></li>
+    </ol>
+    <p class="aiuto">Notifiche in ritardo? Su Xiaomi, Samsung, Oppo e simili togli il risparmio batteria per Chrome.</p>
+  </div>
+  <div role="tabpanel" id="p-ios" aria-labelledby="t-ios">
+    <ol class="passi">
+      <li><h3>Apri l'app in Safari</h3><p>Tocca <a href="/app/">Apri l'app</a>. Dentro WhatsApp o Instagram non si può installare: scegli prima «Apri in Safari».</p></li>
+      <li><h3>Tocca Condividi</h3><p>È il quadrato con la freccia in su. Se non lo vedi, tocca prima i tre puntini.</p><svg viewBox="0 0 260 64" role="img" aria-label="Barra di Safari con il tasto Condividi"><rect width="260" height="64" rx="12" fill="#e9e4d0"/><g fill="none" stroke="#8b9284" stroke-width="2.5" stroke-linecap="round"><path d="M34 24l-8 8 8 8M76 24l8 8-8 8"/><rect x="174" y="22" width="16" height="20" rx="3"/><rect x="216" y="24" width="14" height="14" rx="2"/></g><circle cx="130" cy="32" r="22" fill="none" stroke="#bc6c25" stroke-width="3"/><g fill="none" stroke="#23301f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M125 28h-5v16h20V28h-5M130 36V18M125 23l5-5 5 5"/></g></svg></li>
+      <li><h3>Aggiungi alla schermata Home</h3><p>Scorri l'elenco per trovarla. Se c'è <b>Apri come app web</b>, lasciala accesa. Poi tocca <b>Aggiungi</b>.</p></li>
+      <li><h3>Apri dall'icona e registrati</h3><p>Fallo dall'app installata, non da Safari: sono separati. <b>Scrivi su carta il codice di recupero.</b></p></li>
+      <li><h3>Attiva le notifiche</h3><p>Profilo → Notifiche → <b>Consenti</b>. Servono iOS 16.4 o successivo e l'app installata.</p></li>
+    </ol>
+    <p class="aiuto">Ti hanno mandato un link di invito? Con l'app installata è più comodo scrivere il codice di 8 caratteri in Uscite → Entra con un codice.</p>
+  </div>
+  <div role="tabpanel" id="p-pc" aria-labelledby="t-pc">
+    <ol class="passi">
+      <li><h3>Apri l'app in Chrome o Edge</h3><p>Tocca <a href="/app/">Apri l'app</a>.</p></li>
+      <li><h3>Installa dalla barra degli indirizzi</h3><p>Fai clic sull'icona di installazione a destra, oppure menu → <b>Installa ScoutSafe</b>. Su Mac con Safari: File → <b>Aggiungi al Dock</b>.</p></li>
+      <li><h3>Entra con lo stesso account</h3><p>Ritrovi le tue uscite. I rapporti salvati restano invece sul dispositivo dove li hai fatti.</p></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="dentro"><h2>Che cosa funziona senza rete</h2>
+  <div class="due confronto">
+    <div><h3>Sì</h3><ul><li>Aprire l'app, leggere piano, chat e contatti</li><li>GPS, distanza e direzione della meta</li><li>Mappe delle zone già guardate</li><li>Scrivere, creare uscite, rispondere all'appello: parte tutto al ritorno della rete</li><li>Inviti e messaggi da telefono a telefono con il QR</li><li>Nodi, rapporto e PDF</li></ul></div>
+    <div><h3>No</h3><ul><li>Registrarsi ed entrare la prima volta</li><li>Ricevere notifiche e SOS degli altri</li><li>Mappe di zone mai aperte</li><li>Nuove previsioni: resta l'ultima analisi, con la data</li></ul></div>
+  </div>
+  <div class="prima"><h3>Prima di partire, a casa con il Wi-Fi</h3><p>Apri l'app e l'uscita, ingrandisci sulla mappa la zona dove andate, fai l'analisi dei rischi e carica il telefono.</p></div>
+  <p class="emergenza"><b>In pericolo chiama il 112.</b> L'SOS di ScoutSafe avvisa il gruppo, non i soccorsi, e ha bisogno di Internet per arrivare.</p>
+</section>
+
+<section class="dentro"><h2>Domande</h2>
+  <details><summary>Quanto costa?</summary><p>Niente, e non c'è pubblicità.</p></details>
+  <details><summary>Chi vede dove sono?</summary><p>Solo i partecipanti alla tua uscita, e solo se tocchi «Condividi dove sono». Puoi smettere quando vuoi.</p></details>
+  <details><summary>Ho dimenticato la password</summary><p>Nella pagina di accesso tocca «Password dimenticata» e usa il codice di recupero che ti è stato dato alla registrazione.</p></details>
+  <details><summary>Perché non usa il Bluetooth per i messaggi?</summary><p>I browser non permettono a due telefoni di parlarsi via Bluetooth, e su iPhone il Bluetooth per le app web non esiste. Per questo, da vicino, si usa il QR.</p></details>
+  <p class="tasti finale"><a class="tasto" href="/app/">Apri l'app</a><a class="tasto bordo-scuro" href="/app/assets/manuale-utente">Leggi il manuale</a></p>
+</section>
+</main>
+<footer><div class="dentro">ScoutSafe · <a href="/app/assets/privacy">Informativa sui dati</a> · <a href="/app/assets/manuale-utente">Manuale</a></div></footer>
+</body></html>

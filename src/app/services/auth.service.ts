@@ -1,57 +1,58 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { ApiService } from './api.service';
+import { leggi, scrivi, togli } from './memoria';
+import { SessionService } from './session.service';
 
-export interface LocalUser {
-  uid: string;
-  email: string;
-}
+export interface LocalUser { uid: string; email: string; nome: string }
+interface Accesso { token: string; utente: LocalUser; codiceRecupero?: string }
+const CHIAVE = 'scoutsafe_accesso';
 
-// Credenziali di accesso locali (nessun backend).
-// ATTENZIONE: essendo il sito pubblico, chiunque può leggerle nel codice.
-const VALID_CREDENTIALS = [
-  { email: 'marcopeluso99@gmail.com', password: 'Dicembre99!' }
-];
-
-const STORAGE_KEY = 'scoutsafe_user';
-
+/** Account veri, sul server. L'accesso resta salvato sul telefono: una volta entrati l'app si apre anche senza rete. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private currentUserSubject = new BehaviorSubject<LocalUser | null>(this.restore());
+  private api = inject(ApiService);
+  private sessioni = inject(SessionService);
+  readonly utente = signal<LocalUser | null>(null);
+  get currentUser(): LocalUser | null { return this.utente(); }
 
-  currentUser$: Observable<LocalUser | null> = this.currentUserSubject.asObservable();
-
-  get currentUser(): LocalUser | null {
-    return this.currentUserSubject.value;
-  }
-
-  private restore(): LocalUser | null {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) as LocalUser : null;
-    } catch {
-      return null;
+  constructor() {
+    togli('scoutsafe_user'); // accesso della versione 1, senza account veri
+    const salvato = leggi<Accesso | null>(CHIAVE, null);
+    if (salvato?.token && salvato.utente?.uid) {
+      this.api.token = salvato.token;
+      this.api.uid = salvato.utente.uid;
+      this.utente.set(salvato.utente);
     }
   }
 
-  async login(email: string, password: string): Promise<LocalUser> {
-    const match = VALID_CREDENTIALS.find(
-      c => c.email.toLowerCase() === email.trim().toLowerCase() && c.password === password
-    );
-    if (!match) {
-      throw { code: 'auth/wrong-password' };
-    }
-    const user: LocalUser = { uid: match.email, email: match.email };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    this.currentUserSubject.next(user);
-    return user;
+  private entra(a: Accesso): Accesso {
+    this.api.token = a.token;
+    this.api.uid = a.utente.uid;
+    this.api.sessioneScaduta.set(false);
+    scrivi(CHIAVE, { token: a.token, utente: a.utente });
+    this.sessioni.adotta(a.utente.email, a.utente.uid);
+    this.utente.set(a.utente);
+    return a;
   }
-
-  async register(_email: string, _password: string): Promise<never> {
-    throw { code: 'auth/registration-disabled' };
+  async registra(d: { email: string; nome: string; password: string; consenso: boolean }) { return this.entra(await this.api.chiedi<Accesso>('POST', '/registrazione', d, 25_000)); }
+  async accedi(email: string, password: string) { return this.entra(await this.api.chiedi<Accesso>('POST', '/accesso', { email, password }, 25_000)); }
+  async recupera(email: string, codice: string, password: string) { return this.entra(await this.api.chiedi<Accesso>('POST', '/recupero', { email, codice, password }, 25_000)); }
+  async cambiaPassword(attuale: string, nuova: string) {
+    const { token } = await this.api.chiedi<{ token: string }>('POST', '/password', { attuale, nuova }, 25_000);
+    this.entra({ token, utente: { ...this.utente()! } }); // oggetto nuovo: le notifiche si registrano di nuovo
   }
-
-  async logout(): Promise<void> {
-    localStorage.removeItem(STORAGE_KEY);
-    this.currentUserSubject.next(null);
+  async nuovoCodice(password: string): Promise<string> { return (await this.api.chiedi<{ codiceRecupero: string }>('POST', '/codice-recupero', { password }, 25_000)).codiceRecupero; }
+  async elimina(password: string) { await this.api.chiedi('DELETE', '/account', { password }, 30_000); this.dimentica(); }
+  /** Senza rete si esce lo stesso da questo telefono. */
+  async esci(endpoint: string | null) {
+    await this.api.chiedi('POST', '/uscita-account', { endpoint }, 6000).catch(() => undefined);
+    this.dimentica();
+  }
+  private dimentica(): void {
+    this.api.token = null;
+    this.api.uid = null;
+    this.api.sessioneScaduta.set(false);
+    togli(CHIAVE);
+    this.utente.set(null);
   }
 }

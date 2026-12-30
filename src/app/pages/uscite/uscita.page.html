@@ -1,0 +1,139 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/tabs/uscite" text=""></ion-back-button></ion-buttons>
+    <ion-title>{{ u()?.uscita?.nome ?? 'Uscita' }}</ion-title>
+    @if (u()) { <ion-buttons slot="end"><ion-button class="sos" fill="solid" id="sos" (click)="sos()">SOS</ion-button></ion-buttons> }
+  </ion-toolbar>
+  @if (u(); as g) {
+    <ion-toolbar color="light">
+      <ion-segment [value]="parte()" (ionChange)="cambia($event.detail.value)">
+        <ion-segment-button value="programma"><ion-label>Piano</ion-label></ion-segment-button>
+        <ion-segment-button value="chat"><ion-label>Chat{{ g.nonLetti && parte() !== 'chat' ? ' (' + g.nonLetti + ')' : '' }}</ion-label></ion-segment-button>
+        <ion-segment-button value="persone"><ion-label>Persone</ion-label></ion-segment-button>
+        <ion-segment-button value="materiale"><ion-label>Zaino</ion-label></ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+  }
+</ion-header>
+
+<ion-content>
+  <app-barra-stato></app-barra-stato>
+  @if (u(); as g) {
+    @if (parte() !== 'chat') {
+      <div class="pagina" style="padding-bottom:0">
+        @for (s of sosAperti(); track s.id) {
+          <div class="avviso rosso" role="alert">
+            <strong>🆘 {{ s.uid === io() ? 'Il tuo SOS' : 'SOS di ' + nome(s.uid) }}</strong> · {{ daQuanto(s.alle) }}@if (s.testo) { <br/>{{ s.testo }} }
+            @if (s.uid === io()) {
+              <br/>@if (partito(s)) { <strong>✅ Inviato al gruppo.</strong> } @else if (api.sessioneScaduta()) { <strong>⚠️ NON inviato: l'accesso è scaduto.</strong> Rientra e partirà subito. Se è urgente, chiama. <br/><ion-button size="small" color="dark" routerLink="/auth/login">Rientra ora</ion-button> } @else { <strong>⚠️ NON ancora inviato: manca la rete.</strong> Partirà da solo appena torna. Intanto chiama o manda un SMS: per quelli basta il segnale telefonico. }
+            }
+            @if (s.lat === undefined) { <br/>Posizione non disponibile. }
+            <div>
+              <ion-button size="small" class="sos" href="tel:112">Chiama il 112</ion-button>
+              @if (s.uid === io() && g.uscita.emergenza.telefono) { <ion-button size="small" color="dark" [href]="sms(s)">SMS a {{ g.uscita.emergenza.nome || 'contatto' }}</ion-button> }
+              @if (s.lat !== undefined && s.uid !== io()) { <ion-button size="small" color="dark" [href]="naviga(s)" target="_blank" rel="noopener">Apri in Mappe</ion-button> }
+              @if (puoChiudere(s)) { <ion-button size="small" fill="outline" color="dark" (click)="chiudiSos(s)">Risolto</ion-button> }
+            </div>
+          </div>
+        }
+        @if (chiamaAppello()) {
+          <div class="avviso giallo"><strong>📣 {{ nome(g.appello!.da) }} sta facendo l'appello</strong><br/><ion-button (click)="presente()">Ci sono!</ion-button></div>
+        }
+      </div>
+    }
+
+    @switch (parte()) {
+      @case ('programma') {
+        <div class="pagina">
+          @if (g.locale) { <p class="avviso">Uscita salvata sul telefono. Puoi già invitare con il QR: si registrerà da sola appena c'è rete.</p> }
+          @if (g.rientrati) { <p class="avviso">✅ Rientrati tutti, {{ g.rientrati | date:'d MMMM, HH:mm' }}</p> }
+          <ion-card><ion-card-content>
+            <div class="dato"><ion-icon name="flag-outline"></ion-icon><div><small>Destinazione · {{ tipi[g.uscita.tipo] }}</small><strong>{{ g.uscita.destinazione.nome }}</strong>@if (strada()) { <small>🧭 {{ strada() }}</small> }</div></div>
+            <div class="dato"><ion-icon name="time-outline"></ion-icon><div><small>Ritrovo</small><strong>{{ g.uscita.ritrovo | date:'EEEE d MMMM, HH:mm' }}</strong>@if (g.uscita.luogoRitrovo) { <small>{{ g.uscita.luogoRitrovo }}</small> }</div></div>
+            <div class="dato"><ion-icon name="home-outline"></ion-icon><div><small>Rientro previsto</small><strong>{{ g.uscita.rientro | date:'EEEE d MMMM, HH:mm' }}</strong></div></div>
+            @if (g.uscita.emergenza.telefono || g.uscita.emergenza.nome) { <div class="dato"><ion-icon name="call-outline"></ion-icon><div><small>Contatto di emergenza</small><strong>{{ g.uscita.emergenza.nome }}</strong>@if (g.uscita.emergenza.telefono) { <a [href]="'tel:' + g.uscita.emergenza.telefono"> {{ g.uscita.emergenza.telefono }}</a> }</div></div> }
+            @if (g.uscita.note) { <div class="dato"><ion-icon name="document-text-outline"></ion-icon><div><small>Note</small><span style="white-space:pre-wrap">{{ g.uscita.note }}</span></div></div> }
+          </ion-card-content></ion-card>
+
+          @if (segni().length) { <app-mappa [segni]="segni()"></app-mappa> }
+          <div class="riga" style="margin:10px 0">
+            <ion-button class="cresce" size="small" (click)="posizione()"><ion-icon slot="start" name="location-outline"></ion-icon>Condividi dove sono</ion-button>
+            <ion-button class="cresce" size="small" fill="outline" (click)="orienta()"><ion-icon slot="start" name="compass-outline"></ion-icon>Quanto manca</ion-button>
+          </div>
+          <ion-toggle justify="space-between" [checked]="segue()" (ionChange)="imposta($event.detail.checked)">Aggiorna la mia posizione ogni 5 minuti</ion-toggle>
+          <p class="aiuto">Funziona con questa pagina aperta. La posizione la vedono solo i partecipanti.</p>
+          @if (g.posizioni[io()]) { <ion-button size="small" fill="clear" color="danger" (click)="togliPosizione()">Smetti di condividere</ion-button> }
+
+          <h2 style="margin-top:14px">Invita</h2>
+          <div class="riga"><ion-button class="cresce" (click)="invita()"><ion-icon slot="start" name="qr-code-outline"></ion-icon>QR e codice</ion-button><ion-button class="cresce" fill="outline" (click)="condividi()"><ion-icon slot="start" name="share-social-outline"></ion-icon>Manda link</ion-button></div>
+
+          @if (capo()) {
+            <h2 style="margin-top:18px">Per i capi</h2>
+            <ion-button expand="block" (click)="appello()"><ion-icon slot="start" name="megaphone-outline"></ion-icon>Fai l'appello</ion-button>
+            @if (!g.rientrati) { <ion-button expand="block" fill="outline" (click)="rientrati()"><ion-icon slot="start" name="checkmark-done-outline"></ion-icon>Siamo rientrati tutti</ion-button> }
+            <ion-button expand="block" fill="outline" [routerLink]="['/tabs/uscite', g.id, 'modifica']"><ion-icon slot="start" name="create-outline"></ion-icon>Modifica il piano</ion-button>
+          }
+          <ion-button expand="block" fill="clear" color="danger" (click)="lascia()">Lascia l'uscita</ion-button>
+        </div>
+      }
+
+      @case ('chat') {
+        <div class="chat">
+          @if (sosAperti().length) { <button class="avviso rosso" style="width:100%;border:0;text-align:left" (click)="cambia('programma')">🆘 SOS aperto: tocca per i dettagli</button> }
+          @for (d of giorni(); track d.giorno) {
+            <span class="giorno">{{ d.giorno | date:'EEEE d MMMM' }}</span>
+            @for (m of d.messaggi; track m.id) {
+              <div class="fumetto" [class.mio]="m.uid === io()">@if (m.uid !== io()) { <b>{{ m.nome }}</b> }{{ m.testo }}<small>{{ m.alle | date:'HH:mm' }}{{ g.viaQr.has(m.id) ? ' · via QR' : '' }}@if (m.uid === io()) { {{ g.inAttesa.has(m.id) || g.locale ? ' · 🕓 in attesa' : ' ✓' }} }</small></div>
+            }
+          } @empty { <div class="vuoto"><div class="grande">💬</div><p class="aiuto">Scrivi il primo messaggio. Senza rete resta in attesa e parte da solo; intanto puoi passarlo ai vicini con il QR.</p></div> }
+        </div>
+      }
+
+      @case ('persone') {
+        <div class="pagina">
+          @if (g.appello; as a) {
+            <p class="avviso" [class.giallo]="mancano().length">{{ a.da === io() ? 'Il tuo appello' : 'Appello di ' + nome(a.da) }}, {{ daQuanto(a.alle) }}: <strong>{{ g.membri.length - mancano().length }} su {{ g.membri.length }}</strong>@if (mancano().length) { <br/>Mancano: @for (m of mancano(); track m.uid) { {{ nome(m.uid) }}{{ $last ? '' : ', ' }} } } @else { <br/>Ci siete tutti! }</p>
+          }
+          <ion-card><ion-list lines="full">
+            @for (m of g.membri; track m.uid) {
+              <ion-item [button]="capo() && m.uid !== io()" [detail]="false" (click)="persona(m)">
+                <ion-label><h3>{{ m.nome }}{{ m.uid === io() ? ' (tu)' : '' }}</h3>
+                  @if (g.posizioni[m.uid]; as p) { <p>📍 {{ daQuanto(p.alle) }}{{ dove(m.uid) ? ' · ' + dove(m.uid) : '' }}</p> } @else { <p>Posizione non condivisa</p> }</ion-label>
+                @if (m.ruolo === 'capo') { <ion-badge slot="end" color="primary">Capo</ion-badge> }
+                @if (g.appello) { <span slot="end" [attr.aria-label]="g.appello.presenti[m.uid] ? 'presente' : 'non ha risposto'">{{ g.appello.presenti[m.uid] ? '✅' : '❔' }}</span> }
+              </ion-item>
+            }
+          </ion-list></ion-card>
+          @if (capo()) { <ion-button expand="block" (click)="appello()"><ion-icon slot="start" name="megaphone-outline"></ion-icon>Fai l'appello</ion-button> }
+        </div>
+      }
+
+      @case ('materiale') {
+        <div class="pagina">
+          <p class="aiuto">Tocca quello che porti tu: gli altri lo vedono e non lo portano in due.</p>
+          <ion-card><ion-list lines="full">
+            @for (v of g.materiale; track v.id) {
+              <ion-item>
+                <ion-checkbox labelPlacement="end" justify="start" [checked]="!!v.chi" [disabled]="!!v.chi && v.chi !== io()" (ionChange)="prendi(v)">{{ v.testo }}@if (v.chi) { <span class="aiuto"> · {{ v.chi === io() ? 'lo porti tu' : nome(v.chi) }}</span> }</ion-checkbox>
+                @if (capo()) { <ion-button slot="end" fill="clear" color="medium" [attr.aria-label]="'Togli ' + v.testo" (click)="togliVoce(v)"><ion-icon slot="icon-only" name="close-outline"></ion-icon></ion-button> }
+              </ion-item>
+            }
+          </ion-list></ion-card>
+          <form class="riga modulo" (ngSubmit)="aggiungiVoce()"><ion-input class="cresce" name="voce" aria-label="Aggiungi materiale" placeholder="Aggiungi, es. Mazza e pali" fill="outline" maxlength="80" [(ngModel)]="voce"></ion-input><ion-button type="submit" aria-label="Aggiungi" style="margin-bottom:14px"><ion-icon slot="icon-only" name="add-outline"></ion-icon></ion-button></form>
+        </div>
+      }
+    }
+  } @else {
+    <div class="vuoto"><div class="grande">🧭</div><p>Questa uscita non c'è più, o non ne fai parte.</p><ion-button routerLink="/tabs/uscite">Torna alle uscite</ion-button></div>
+  }
+</ion-content>
+
+@if (u() && parte() === 'chat') {
+  <ion-footer>
+    <form class="scrivi" (ngSubmit)="invia()">
+      <ion-button type="button" fill="clear" aria-label="Messaggi senza rete con il QR" (click)="passaparola()"><ion-icon slot="icon-only" name="qr-code-outline"></ion-icon></ion-button>
+      <ion-textarea name="testo" aria-label="Messaggio" placeholder="Messaggio" rows="1" [autoGrow]="true" maxlength="1000" [(ngModel)]="testo"></ion-textarea>
+      <ion-button type="submit" shape="round" aria-label="Invia"><ion-icon slot="icon-only" name="send"></ion-icon></ion-button>
+    </form>
+  </ion-footer>
+}

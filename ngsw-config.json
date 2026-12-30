@@ -12,7 +12,10 @@
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "/icons/icon-192x192.png",
+          "/icons/badge.png",
+          "/assets/**"
         ]
       }
     },
@@ -22,37 +25,24 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)",
-          "/assets/manuale-utente.html"
+          "/**/*.(svg|cur|jpg|jpeg|png|webp|gif|otf|ttf|woff|woff2)"
         ]
       }
     }
   ],
   "dataGroups": [
     {
-      "name": "map-tiles",
+      "name": "mappa",
       "urls": [
-        "https://*.tile.openstreetmap.org/**"
+        "https://tile.openstreetmap.org/**"
       ],
       "cacheConfig": {
         "strategy": "performance",
-        "maxSize": 300,
-        "maxAge": "30d"
-      }
-    },
-    {
-      "name": "environmental-apis",
-      "urls": [
-        "https://api.open-meteo.com/**",
-        "https://earthquake.usgs.gov/**",
-        "https://nominatim.openstreetmap.org/**"
-      ],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 50,
-        "maxAge": "6h",
-        "timeout": "5s"
+        "maxSize": 2000,
+        "maxAge": "60d",
+        "timeout": "8s"
       }
     }
-  ]
+  ],
+  "navigationRequestStrategy": "performance"
 }

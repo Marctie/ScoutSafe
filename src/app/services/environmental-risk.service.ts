@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
-export type RiskLevel = 'nessuno' | 'basso' | 'medio' | 'alto';
+/** 'sconosciuto' = dati non arrivati: NON significa che il rischio non ci sia. */
+export type RiskLevel = 'sconosciuto' | 'nessuno' | 'basso' | 'medio' | 'alto';
 
 export interface RiskItem {
   name: string;
@@ -23,6 +24,9 @@ export interface RiskAssessment {
   locationWarning?: string;
 }
 
+/** Nessuna fonte ha risposto: non c'e' nulla da mostrare. */
+export class DatiNonDisponibili extends Error {}
+
 const ARCTIC_CIRCLE_LAT = 66.5;
 
 @Injectable({ providedIn: 'root' })
@@ -35,8 +39,11 @@ export class EnvironmentalRiskService {
       this.fetchSeismic(lat, lng),
       this.checkLocation(lat, lng)
     ]);
+    if (weather.flood.level === 'sconosciuto' && seismic.level === 'sconosciuto') throw new DatiNonDisponibili();
     return { ...weather, seismic, updatedAt: new Date(), locationWarning };
   }
+
+  private leggi(url: string): Promise<any> { return firstValueFrom(this.http.get(url).pipe(timeout(12_000))); }
 
   /**
    * Verifica se la posizione e' plausibile per un campo scout (terraferma abitabile,
@@ -53,7 +60,7 @@ export class EnvironmentalRiskService {
 
     try {
       const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=10`;
-      const data: any = await firstValueFrom(this.http.get(url));
+      const data: any = await this.leggi(url);
       if (!data || data.error || !data.address) {
         warnings.push(
           "Le coordinate indicate non risultano su terraferma abitata (potrebbe essere mare aperto, un ghiacciaio o una zona remota disabitata): ricontrolla la posizione inserita nella scheda Campo prima di fidarti dell'analisi rischi."
@@ -88,9 +95,11 @@ export class EnvironmentalRiskService {
     // Previsione a 7 giorni: copre la durata tipica di un campo e allinea soglie/affidabilita' dichiarate nel manuale.
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=precipitation_sum,windspeed_10m_max,snowfall_sum,temperature_2m_max,temperature_2m_min&forecast_days=7&timezone=auto`;
     try {
-      const data: any = await firstValueFrom(this.http.get(url));
+      const data: any = await this.leggi(url);
       const daily = data?.daily;
-      if (!daily) throw new Error('Risposta senza dati giornalieri');
+      // un elenco vuoto non vuol dire "nessun rischio"
+      const pieno = (v: unknown) => Array.isArray(v) && v.some(x => typeof x === 'number');
+      if (!daily || ![daily.precipitation_sum, daily.windspeed_10m_max, daily.snowfall_sum, daily.temperature_2m_min].every(pieno)) throw new Error('Risposta senza dati giornalieri');
 
       const precipMax = this.maxOf(daily.precipitation_sum, 0);
       const precipTotal = this.sumOf(daily.precipitation_sum);
@@ -107,10 +116,10 @@ export class EnvironmentalRiskService {
       };
     } catch {
       return {
-        flood: { name: 'Rischio Alluvione', icon: '🌊', level: 'nessuno', description: 'Dati non disponibili: impossibile valutare questo rischio per la posizione indicata.' },
-        wind: { name: 'Pericolo Vento', icon: '💨', level: 'nessuno', description: 'Dati non disponibili: impossibile valutare questo rischio per la posizione indicata.' },
-        snow: { name: 'Neve/Ghiaccio', icon: '❄️', level: 'nessuno', description: 'Dati non disponibili: impossibile valutare questo rischio per la posizione indicata.' },
-        temperature: { name: 'Temperatura', icon: '🌡️', level: 'nessuno', description: 'Dati non disponibili: impossibile valutare questo rischio per la posizione indicata.' }
+        flood: { name: 'Rischio Alluvione', icon: '🌊', level: 'sconosciuto', description: 'Dati non arrivati: rischio NON valutato. Riprova con la rete e controlla i bollettini ufficiali.' },
+        wind: { name: 'Pericolo Vento', icon: '💨', level: 'sconosciuto', description: 'Dati non arrivati: rischio NON valutato. Riprova con la rete e controlla i bollettini ufficiali.' },
+        snow: { name: 'Neve/Ghiaccio', icon: '❄️', level: 'sconosciuto', description: 'Dati non arrivati: rischio NON valutato. Riprova con la rete e controlla i bollettini ufficiali.' },
+        temperature: { name: 'Temperatura', icon: '🌡️', level: 'sconosciuto', description: 'Dati non arrivati: rischio NON valutato. Riprova con la rete e controlla i bollettini ufficiali.' }
       };
     }
   }
@@ -120,15 +129,16 @@ export class EnvironmentalRiskService {
     const start = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
     const url = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=${lat}&longitude=${lng}&maxradiuskm=150&minmagnitude=2.5&starttime=${start}&endtime=${end}`;
     try {
-      const data: any = await firstValueFrom(this.http.get(url));
-      const quakes: any[] = data.features ?? [];
+      const data: any = await this.leggi(url);
+      if (!Array.isArray(data?.features)) throw new Error('Risposta senza elenco dei sismi');
+      const quakes: any[] = data.features;
       const maxMag = quakes.length > 0 ? Math.max(...quakes.map((q: any) => q.properties.mag)) : 0;
-      if (maxMag >= 5) return { name: 'Attività Sismica', icon: '🌍', level: 'alto', description: `Sisma M${maxMag.toFixed(1)} nelle ultime settimane nel raggio di 150km`, value: `M${maxMag.toFixed(1)}` };
+      if (maxMag >= 5) return { name: 'Attività Sismica', icon: '🌍', level: 'alto', description: `Sisma M${maxMag.toFixed(1)} negli ultimi 7 giorni nel raggio di 150km`, value: `M${maxMag.toFixed(1)}` };
       if (maxMag >= 4) return { name: 'Attività Sismica', icon: '🌍', level: 'medio', description: `Sisma M${maxMag.toFixed(1)} registrato vicino all'area`, value: `M${maxMag.toFixed(1)}` };
-      if (quakes.length > 0) return { name: 'Attività Sismica', icon: '🌍', level: 'basso', description: `${quakes.length} piccoli sismi (M<4) nelle vicinanze`, value: `${quakes.length} eventi` };
-      return { name: 'Attività Sismica', icon: '🌍', level: 'nessuno', description: 'Nessuna attività sismica significativa nelle ultime settimane', value: '0 eventi' };
+      if (quakes.length > 0) return { name: 'Attività Sismica', icon: '🌍', level: 'basso', description: `Sismi leggeri (M<4) nel raggio di 150km: ${quakes.length}`, value: `${quakes.length} eventi` };
+      return { name: 'Attività Sismica', icon: '🌍', level: 'nessuno', description: 'Nessuna attività sismica significativa negli ultimi 7 giorni', value: '0 eventi' };
     } catch {
-      return { name: 'Attività Sismica', icon: '🌍', level: 'nessuno', description: 'Dati non disponibili' };
+      return { name: 'Attività Sismica', icon: '🌍', level: 'sconosciuto', description: 'Dati non arrivati: rischio NON valutato.' };
     }
   }
 
@@ -144,7 +154,7 @@ export class EnvironmentalRiskService {
     const base = { name: 'Pericolo Vento', icon: '💨', value: `${wind.toFixed(0)} km/h` };
     if (wind > 60) return { ...base, level: 'alto', description: `Vento molto forte (${wind.toFixed(0)} km/h). Rinforzare tutti i picchetti e i tiranti.` };
     if (wind > 30) return { ...base, level: 'medio', description: `Vento moderato (${wind.toFixed(0)} km/h). Verificare la tensione dei tiranti.` };
-    return { ...base, level: 'basso', description: `Vento leggero (${wind.toFixed(0)} km/h). Condizioni ideali per il campeggio.` };
+    return { ...base, level: 'basso', description: `Vento leggero (${wind.toFixed(0)} km/h). Condizioni buone per il campeggio.` };
   }
 
   private snowRisk(maxDaily: number, total: number): RiskItem {

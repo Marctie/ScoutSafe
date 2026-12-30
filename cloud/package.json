@@ -1,0 +1,20 @@
+{
+  "name": "scoutsafe-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prova": "vitest run",
+    "tipi": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261225.1",
+    "cf": "^1.4.0",
+    "marked": "^18.4.5",
+    "playwright-core": "^1.57.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

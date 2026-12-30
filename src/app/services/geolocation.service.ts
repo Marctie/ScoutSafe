@@ -35,23 +35,18 @@ export class GeolocationService {
   }
 
   async getCurrentPosition(): Promise<GeoPosition> {
+    // senza rete il GPS da freddo e' lento: prima si prova preciso, poi ci si accontenta di una posizione recente
     try {
-      const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 10000 });
-      return {
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-        accuracy: pos.coords.accuracy
-      };
+      return this.converti(await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 10_000 }));
+    } catch (e) {
+      if (this.negato(e)) throw new Error('Permesso posizione negato: attivalo dalle impostazioni del telefono, alla voce ScoutSafe o del browser.');
+    }
+    try {
+      return this.converti(await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }));
     } catch {
-      // Fallback to browser navigator
-      return new Promise((resolve, reject) => {
-        if (!navigator.geolocation) { reject(new Error('Geolocalizzazione non supportata')); return; }
-        navigator.geolocation.getCurrentPosition(
-          p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-          e => reject(new Error('Impossibile ottenere la posizione: ' + e.message)),
-          { enableHighAccuracy: true, timeout: 10000 }
-        );
-      });
+      throw new Error('Posizione non trovata. Attiva il GPS, spostati all\'aperto e riprova.');
     }
   }
+  private converti(p: { coords: { latitude: number; longitude: number; accuracy: number } }): GeoPosition { return { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }; }
+  private negato(e: unknown): boolean { return (e as { code?: unknown })?.code === 1 || /denied/i.test(String((e as Error)?.message)); }
 }

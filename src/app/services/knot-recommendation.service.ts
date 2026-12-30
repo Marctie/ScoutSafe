@@ -324,12 +324,16 @@ const KNOTS: Knot[] = [
   }
 ];
 
+const USI: Record<string, string> = { anchor: 'ancoraggi', join: 'unire corde', loop: 'fare un anello', hitch: 'legarsi a un palo', binding: 'legare e fissare', climbing: 'arrampicata' };
+const SCOPI: Record<string, string> = { tent: 'la tenda', flagpole: 'bandiera e asta', bridge: 'ponti di corda', tool: 'l\'attrezzatura', rescue: 'il soccorso', general: 'uso generale', climbing: 'arrampicata' };
 const experienceOrder: Record<string, number> = { beginner: 0, intermediate: 1, expert: 2 };
 
 @Injectable({ providedIn: 'root' })
 export class KnotRecommendationService {
   getRecommendations(query: KnotQuery): KnotResult[] {
     return KNOTS
+      // prima la sicurezza: mai un nodo che bagnato si scioglie o che non regge quel tipo di carico, per quanto adatto al resto
+      .filter(k => (query.ropeCondition === 'dry' || k.worksWet) && k.loadTypes.includes(query.loadType))
       .map(knot => ({ knot, score: this.score(knot, query), reason: this.reason(knot, query) }))
       .filter(r => r.score > 0)
       .sort((a, b) => b.score - a.score)
@@ -353,8 +357,8 @@ export class KnotRecommendationService {
 
   private reason(knot: Knot, q: KnotQuery): string {
     const parts: string[] = [];
-    if (knot.category.includes(q.useCase)) parts.push(`adatto per ${q.useCase}`);
-    if (knot.suitableFor.includes(q.purpose)) parts.push(`ideale per ${q.purpose}`);
+    if (knot.category.includes(q.useCase)) parts.push(`adatto per ${USI[q.useCase]}`);
+    if (knot.suitableFor.includes(q.purpose)) parts.push(`ideale per ${SCOPI[q.purpose]}`);
     if (q.ropeCondition === 'wet' && knot.worksWet) parts.push('funziona bagnato');
     if (q.windIntensity === 'strong' && knot.loadTypes.includes('dynamic')) parts.push('regge al vento forte');
     return parts.join(' · ') || 'Scelta bilanciata per le condizioni indicate';

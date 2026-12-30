@@ -23,6 +23,13 @@ export class SessionService {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
   }
 
+  /** Le sessioni salvate con la versione 1 erano legate all'email: passano al nuovo account. */
+  adotta(email: string, uid: string): void {
+    const tutte = this.readAll();
+    if (!tutte.some(s => s.userId === email)) return;
+    this.writeAll(tutte.map(s => (s.userId === email ? { ...s, userId: uid } : s)));
+  }
+
   async saveSession(session: Omit<ScoutSession, 'id'>): Promise<string> {
     const sessions = this.readAll();
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

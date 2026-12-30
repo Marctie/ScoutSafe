@@ -1,11 +1,12 @@
 <ion-header>
   <ion-toolbar color="primary">
-    <ion-title>📋 Rapporto Sicurezza</ion-title>
+    <ion-title>Rapporto sicurezza</ion-title>
+    <ion-buttons slot="end"><ion-button routerLink="/tabs/history"><ion-icon slot="start" name="time-outline"></ion-icon>Storico</ion-button></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content style="--background:#faf7ed;">
-  <div class="ion-padding">
+<ion-content>
+  <div class="pagina">
 
     <ion-card *ngIf="!hasData" color="light" style="border-radius:12px;text-align:center;padding:16px;">
       <ion-card-content>
@@ -60,8 +61,8 @@
         <ion-card-content>
           <div *ngFor="let item of riskItems" style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #eee;">
             <span>{{item.icon}} {{item.name}}</span>
-            <ion-badge [color]="item.level === 'nessuno' ? 'medium' : item.level === 'basso' ? 'success' : item.level === 'medio' ? 'warning' : 'danger'">
-              {{levelLabel(item.level)}}
+            <ion-badge [color]="colore(item.level)">
+              {{livelli[item.level]}}
             </ion-badge>
           </div>
         </ion-card-content>

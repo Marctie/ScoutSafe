@@ -1,84 +1,67 @@
+import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { ToastController, LoadingController } from '@ionic/angular';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { IonicModule } from '@ionic/angular';
+import { UiService } from '../../../condivisi/ui.service';
 import { AuthService } from '../../../services/auth.service';
-import { SessionService } from '../../../services/session.service';
+import { CampoService } from '../../../services/campo.service';
 import { PdfReportService } from '../../../services/pdf-report.service';
-import { campDetailsStore } from '../setup/setup.page';
-import { lastKnotResults, lastKnotQuery } from '../knots/knots.page';
-import { lastRiskAssessment } from '../risks/risks.page';
+import { SessionService } from '../../../services/session.service';
+import { TracciamentoService } from '../../../services/tracciamento.service';
+import { colore, LIVELLI, voci } from '../risks/livelli';
 
 @Component({
   selector: 'app-report',
   templateUrl: './report.page.html',
-  styleUrls: ['./report.page.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, FormsModule, IonicModule, RouterLink],
 })
 export class ReportPage {
   private auth = inject(AuthService);
   private sessionSvc = inject(SessionService);
   private pdfSvc = inject(PdfReportService);
-  private toast = inject(ToastController);
-  private loading = inject(LoadingController);
+  private ui = inject(UiService);
+  private stato = inject(CampoService);
+  private tracciamento = inject(TracciamentoService);
+  readonly livelli = LIVELLI;
+  readonly colore = colore;
 
   notes = '';
-  saved = false;
   today = new Date();
+  private salvato = '';
 
-  get camp() { return campDetailsStore; }
-  get knotResults() { return lastKnotResults; }
-  get knotQuery() { return lastKnotQuery; }
-  get risks() { return lastRiskAssessment; }
+  ionViewWillEnter() { this.today = new Date(); }
 
+  get camp() { return this.stato.campo; }
+  get knotResults() { return this.stato.nodi; }
+  get risks() { return this.stato.rischi; }
   get hasData() { return this.camp && (this.knotResults.length > 0 || this.risks); }
-
-  get riskItems() {
-    if (!this.risks) return [];
-    return [this.risks.flood, this.risks.wind, this.risks.temperature, this.risks.snow, this.risks.seismic];
-  }
-
-  levelLabel(level: string): string {
-    return { nessuno: 'Nessuno', basso: 'Basso', medio: 'Medio', alto: 'ALTO' }[level] ?? level;
-  }
+  get riskItems() { return voci(this.risks); }
+  /** "Salvato" vale solo finche' non cambia qualcosa. */
+  private get firma() { return JSON.stringify([this.camp, this.knotResults.map(k => k.knot.id), this.risks?.updatedAt, this.notes]); }
+  get saved() { return this.salvato === this.firma; }
 
   async save() {
     const user = this.auth.currentUser;
     if (!user || !this.camp) return;
-    const loader = await this.loading.create({ message: 'Salvataggio...' });
-    await loader.present();
     try {
       await this.sessionSvc.saveSession({
-        userId: user.uid,
-        createdAt: new Date(),
-        camp: this.camp,
-        knotQuery: this.knotQuery ?? undefined,
-        knotResults: this.knotResults,
-        risks: this.risks ?? undefined,
-        notes: this.notes
+        userId: user.uid, createdAt: new Date(), camp: this.camp, knotQuery: this.stato.domanda ?? undefined, knotResults: this.knotResults,
+        risks: this.risks ?? undefined, notes: this.notes,
       });
-      this.saved = true;
-      const t = await this.toast.create({ message: 'Sessione salvata nello storico!', duration: 2000, color: 'success' });
-      t.present();
+      this.salvato = this.firma;
+      this.tracciamento.evento('rapporto_salvato');
+      await this.ui.dici('Rapporto salvato nello storico');
     } catch {
-      const t = await this.toast.create({ message: 'Errore durante il salvataggio', duration: 3000, color: 'danger' });
-      t.present();
-    } finally {
-      await loader.dismiss();
+      await this.ui.dici('Non salvato: la memoria del telefono è piena.', 'danger', 4500);
     }
   }
-
   async exportPdf() {
     if (!this.camp) return;
     try {
-      this.pdfSvc.generate({
-        camp: this.camp,
-        createdAt: this.today,
-        knotResults: this.knotResults,
-        risks: this.risks,
-        notes: this.notes
-      });
-    } catch {
-      const t = await this.toast.create({ message: 'Errore durante la generazione del PDF', duration: 3000, color: 'danger' });
-      t.present();
-    }
+      await this.pdfSvc.generate({ camp: this.camp, createdAt: this.today, knotResults: this.knotResults, risks: this.risks, notes: this.notes });
+      this.tracciamento.evento('pdf_esportato');
+    } catch (e) { await this.ui.errore(e); }
   }
 }

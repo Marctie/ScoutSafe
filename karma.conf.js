@@ -1,6 +1,11 @@
 // Karma configuration file, see link for more information
 // https://karma-runner.github.io/1.0/config/configuration-file.html
 
+// Su Windows senza Chrome si usa Edge, che e' lo stesso motore.
+const { existsSync } = require('fs');
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+if (!process.env.CHROME_BIN && existsSync(EDGE)) process.env.CHROME_BIN = EDGE;
+
 module.exports = function (config) {
   config.set({
     basePath: '',
@@ -37,7 +42,7 @@ module.exports = function (config) {
     colors: true,
     logLevel: config.LOG_INFO,
     autoWatch: true,
-    browsers: ['Chrome'],
+    browsers: ['ChromeHeadless'],
     singleRun: false,
     restartOnFileChange: true
   });

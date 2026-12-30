@@ -1,125 +1,127 @@
-import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
-import { AuthService } from '../../../services/auth.service';
-import { SessionService } from '../../../services/session.service';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { IonicModule } from '@ionic/angular';
+import { BarraStatoComponent } from '../../../condivisi/barra-stato.component';
+import { consegna } from '../../../condivisi/file';
+import { UiService } from '../../../condivisi/ui.service';
 import { ScoutSession } from '../../../models/session.model';
+import { AuthService } from '../../../services/auth.service';
+import { DispositivoService } from '../../../services/dispositivo.service';
+import { NotificheService } from '../../../services/notifiche.service';
+import { SessionService } from '../../../services/session.service';
+import { TracciamentoService } from '../../../services/tracciamento.service';
+import { UsciteService } from '../../../services/uscite.service';
+import { VERSIONE } from '../../../versione';
+import { peggiore } from '../risks/livelli';
 
 @Component({
   selector: 'app-profile',
-  templateUrl: './profile.page.html',
-  styleUrls: ['./profile.page.scss'],
-  standalone: false
+  standalone: true,
+  imports: [IonicModule, RouterLink, DatePipe, BarraStatoComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ion-header><ion-toolbar color="primary"><ion-title>Profilo</ion-title></ion-toolbar></ion-header>
+    <ion-content><app-barra-stato></app-barra-stato><div class="pagina">
+      <ion-card><ion-card-content>
+        <h2>{{ auth.utente()?.nome }}</h2><p class="aiuto">{{ auth.utente()?.email }}</p>
+        <p class="aiuto">Rapporti salvati: {{ sessioni().length }} · con rischio alto: {{ alti() }}@if (sessioni()[0]; as s) { <br/>Ultimo: {{ s.camp.name }}, {{ s.createdAt | date:'d MMMM y' }} }</p>
+      </ion-card-content></ion-card>
+      <ion-card><ion-list lines="full">
+        <ion-item button routerLink="/guida"><ion-icon slot="start" name="download-outline" color="primary"></ion-icon><ion-label><h3>Installa l'app e notifiche</h3><p>{{ d.installata ? 'Installata' : 'Non ancora installata' }}</p></ion-label></ion-item>
+        <ion-item [button]="n.stato() !== 'non_supportate'" [detail]="false" (click)="notifiche()"><ion-icon slot="start" name="notifications-outline" color="primary"></ion-icon><ion-label><h3>Notifiche</h3><p>{{ statoNotifiche[n.stato()] }}</p></ion-label></ion-item>
+        <ion-item button href="assets/manuale-utente.html" target="_blank"><ion-icon slot="start" name="book-outline" color="primary"></ion-icon><ion-label>Manuale (anche senza rete)</ion-label></ion-item>
+        <ion-item button routerLink="/tabs/history"><ion-icon slot="start" name="time-outline" color="primary"></ion-icon><ion-label>Storico dei rapporti</ion-label></ion-item>
+      </ion-list></ion-card>
+      <h2>Account</h2>
+      <ion-card><ion-list lines="full">
+        <ion-item button (click)="password()"><ion-icon slot="start" name="key-outline" color="primary"></ion-icon><ion-label>Cambia password</ion-label></ion-item>
+        <ion-item button (click)="codice()"><ion-icon slot="start" name="shield-checkmark-outline" color="primary"></ion-icon><ion-label><h3>Nuovo codice di recupero</h3><p>Il precedente smette di valere</p></ion-label></ion-item>
+        <ion-item button (click)="elimina()"><ion-icon slot="start" name="trash-outline" color="danger"></ion-icon><ion-label color="danger">Elimina l'account</ion-label></ion-item>
+      </ion-list></ion-card>
+      <h2>Rapporti su questo telefono</h2>
+      <div class="riga"><ion-button class="cresce" fill="outline" [disabled]="!sessioni().length" (click)="esporta()">Esporta backup</ion-button>
+        <input #file type="file" accept="application/json,.json" hidden (change)="importa($event)"/><ion-button class="cresce" fill="outline" (click)="file.click()">Importa backup</ion-button></div>
+      <ion-button expand="block" fill="clear" color="danger" [disabled]="!sessioni().length" (click)="svuota()">Svuota lo storico</ion-button>
+      <ion-button expand="block" (click)="esci()"><ion-icon name="log-out-outline" slot="start"></ion-icon>Esci</ion-button>
+      <p class="aiuto ion-text-center">ScoutSafe {{ versione }} · <a href="assets/privacy.html" target="_blank" rel="noopener">Informativa</a></p>
+    </div></ion-content>`,
 })
 export class ProfilePage {
-  private auth = inject(AuthService);
-  private sessionSvc = inject(SessionService);
+  readonly auth = inject(AuthService);
+  readonly d = inject(DispositivoService);
+  readonly n = inject(NotificheService);
+  private uscite = inject(UsciteService);
+  private salvate = inject(SessionService);
+  private ui = inject(UiService);
   private router = inject(Router);
-  private alertCtrl = inject(AlertController);
-  private toast = inject(ToastController);
+  private tracciamento = inject(TracciamentoService);
+  readonly versione = VERSIONE;
+  readonly statoNotifiche = { attive: 'Attive · tocca per spegnerle', spente: 'Spente · tocca per attivarle', negate: 'Bloccate: vedi la guida', da_installare: 'Prima installa l\'app', non_supportate: 'Non supportate da questo browser' };
+  readonly sessioni = signal<ScoutSession[]>([]);
+  readonly alti = computed(() => this.sessioni().filter(s => s.risks && peggiore(s.risks) === 'alto').length);
+  private get uid() { return this.auth.currentUser?.uid ?? ''; }
 
-  sessions: ScoutSession[] = [];
+  ionViewWillEnter(): void { void this.carica(); }
+  private async carica(): Promise<void> { this.sessioni.set(await this.salvate.getUserSessions(this.uid)); }
 
-  ionViewWillEnter() { this.load(); }
-
-  get email(): string {
-    return this.auth.currentUser?.email ?? '';
-  }
-
-  get initials(): string {
-    return this.email.slice(0, 2).toUpperCase();
-  }
-
-  get lastSession(): ScoutSession | null {
-    return this.sessions[0] ?? null;
-  }
-
-  get highRiskCount(): number {
-    return this.sessions.filter(s => {
-      const r = s.risks;
-      if (!r) return false;
-      return [r.flood, r.wind, r.temperature, r.snow, r.seismic].some(i => i?.level === 'alto');
-    }).length;
-  }
-
-  private async load() {
-    const user = this.auth.currentUser;
-    if (!user) return;
-    this.sessions = await this.sessionSvc.getUserSessions(user.uid);
-  }
-
-  async clearHistory() {
-    const alert = await this.alertCtrl.create({
-      header: 'Svuota storico',
-      message: 'Vuoi eliminare tutte le sessioni salvate? L\'operazione non è reversibile.',
-      buttons: [
-        { text: 'Annulla', role: 'cancel' },
-        {
-          text: 'Elimina tutto', role: 'destructive',
-          handler: async () => {
-            for (const s of this.sessions) {
-              if (s.id) await this.sessionSvc.deleteSession(s.id);
-            }
-            this.sessions = [];
-            const t = await this.toast.create({ message: 'Storico svuotato', duration: 2000, color: 'success' });
-            t.present();
-          }
-        }
-      ]
-    });
-    await alert.present();
-  }
-
-  async logout() {
-    const alert = await this.alertCtrl.create({
-      header: 'Esci',
-      message: 'Vuoi davvero uscire?',
-      buttons: [
-        { text: 'Annulla', role: 'cancel' },
-        { text: 'Esci', handler: async () => { await this.auth.logout(); this.router.navigate(['/auth/login']); } }
-      ]
-    });
-    await alert.present();
-  }
-
-  exportBackup() {
-    const user = this.auth.currentUser;
-    if (!user) return;
-    const json = this.sessionSvc.exportBackup(user.uid);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `scoutsafe_backup_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  triggerImport(input: HTMLInputElement) {
-    input.click();
-  }
-
-  async onImportFileSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    const user = this.auth.currentUser;
-    if (!user) return;
-
+  async notifiche(): Promise<void> {
+    const s = this.n.stato();
+    if (s === 'negate' || s === 'da_installare') { await this.router.navigateByUrl('/guida'); return; }
+    if (s === 'non_supportate') return;
     try {
-      const text = await file.text();
-      const count = await this.sessionSvc.importBackup(text, user.uid);
-      await this.load();
-      const t = await this.toast.create({
-        message: count > 0 ? `${count} sessioni importate` : 'Nessuna sessione valida trovata nel file',
-        duration: 2500,
-        color: count > 0 ? 'success' : 'warning'
-      });
-      t.present();
+      if (s === 'attive') { if (await this.ui.conferma('Spegnere le notifiche?', 'Non saprai se qualcuno scrive, fa l\'appello o lancia un SOS.', 'Spegni', true)) await this.n.disattiva(); }
+      else { await this.n.attiva(); await this.ui.dici('Notifiche attive'); }
+    } catch (e) { await this.ui.errore(e); }
+  }
+  async password(): Promise<void> {
+    const r = await this.ui.chiedi('Cambia password', 'Gli altri dispositivi collegati dovranno rientrare.', [{ name: 'attuale', placeholder: 'Password attuale', type: 'password' }, { name: 'nuova', placeholder: 'Nuova (almeno 8 caratteri)', type: 'password' }]);
+    if (!r) return;
+    try { await this.ui.attendi('Un momento…', () => this.auth.cambiaPassword(r['attuale'], r['nuova'])); await this.ui.dici('Password cambiata'); } catch (e) { await this.ui.errore(e); }
+  }
+  async codice(): Promise<void> {
+    const r = await this.ui.chiedi('Nuovo codice di recupero', 'Conferma con la password.', [{ name: 'password', placeholder: 'Password', type: 'password' }]);
+    if (!r) return;
+    try { await this.ui.conferma('Scrivilo su carta', await this.ui.attendi('Un momento…', () => this.auth.nuovoCodice(r['password'])), 'L\'ho salvato'); } catch (e) { await this.ui.errore(e); }
+  }
+  async elimina(): Promise<void> {
+    const r = await this.ui.chiedi('Eliminare l\'account?', 'Esci da tutte le uscite e i tuoi dati di accesso vengono cancellati. Non si può annullare.', [{ name: 'password', placeholder: 'Password', type: 'password' }], 'Elimina');
+    if (!r) return;
+    const uid = this.uid;
+    try { await this.ui.attendi('Un momento…', () => this.auth.elimina(r['password'])); await this.n.scollega(); this.uscite.dimentica(uid); this.ricomincia(); } catch (e) { await this.ui.errore(e); }
+  }
+  async esci(): Promise<void> {
+    const n = this.uscite.inCoda();
+    if (!await this.ui.conferma('Uscire?', n ? `Ci sono ${n} azioni non ancora inviate: uscendo vanno perse. Meglio aspettare la rete.` : 'Per rientrare servirà la rete.', 'Esci', n > 0)) return;
+    const uid = this.uid;
+    await this.ui.attendi('Un momento…', async () => this.auth.esci(await this.n.scollega()));
+    this.uscite.dimentica(uid);
+    this.ricomincia();
+  }
+  /** Si riparte da zero: in memoria non deve restare niente di chi e' uscito. */
+  private ricomincia(): void { location.hash = '#/auth/login'; location.reload(); }
+  async svuota(): Promise<void> {
+    if (!await this.ui.conferma('Svuota storico', 'Elimini tutti i rapporti salvati su questo telefono. Non si può annullare.', 'Elimina tutto', true)) return;
+    const n = this.sessioni().length;
+    for (const s of this.sessioni()) if (s.id) await this.salvate.deleteSession(s.id);
+    this.tracciamento.evento('storico_svuotato', { sessioni: n });
+    await this.carica();
+  }
+  async esporta(): Promise<void> {
+    await consegna(new Blob([this.salvate.exportBackup(this.uid)], { type: 'application/json' }), `scoutsafe_backup_${new Date().toISOString().slice(0, 10)}.json`);
+    this.tracciamento.evento('backup_esportato');
+  }
+  async importa(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement, file = input.files?.[0];
+    if (!file) return;
+    try {
+      const n = await this.salvate.importBackup(await file.text(), this.uid);
+      await this.carica();
+      this.tracciamento.evento(n ? 'backup_importato' : 'backup_non_valido', n ? { sessioni: n } : {});
+      await this.ui.dici(n ? `Rapporti importati: ${n}` : 'Nel file non ci sono rapporti validi', n ? 'success' : 'warning');
     } catch {
-      const t = await this.toast.create({ message: 'File non valido: impossibile importare il backup', duration: 3000, color: 'danger' });
-      t.present();
-    }
+      this.tracciamento.evento('backup_non_valido');
+      await this.ui.dici('File non valido: backup non importato', 'danger', 4000);
+    } finally { input.value = ''; }
   }
 }

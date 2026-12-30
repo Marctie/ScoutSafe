@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import jsPDF from 'jspdf';
+import { consegna } from '../condivisi/file';
 import { CampDetails } from '../models/camp.model';
 import { KnotResult } from '../models/knot.model';
 import { RiskAssessment, RiskItem, RiskLevel } from './environmental-risk.service';
@@ -13,12 +14,12 @@ export interface ReportData {
 }
 
 const LEVEL_LABELS: Record<RiskLevel, string> = {
-  nessuno: 'Nessuno', basso: 'Basso', medio: 'Medio', alto: 'ALTO'
+  sconosciuto: 'NON VALUTATO',   nessuno: 'Nessuno', basso: 'Basso', medio: 'Medio', alto: 'ALTO'
 };
 
 @Injectable({ providedIn: 'root' })
 export class PdfReportService {
-  generate(data: ReportData): void {
+  async generate(data: ReportData): Promise<void> {
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const marginX = 18;
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -94,7 +95,10 @@ export class PdfReportService {
     if (data.risks) {
       ensureSpace(12);
       this.sectionTitle(doc, 'Valutazione Rischi Ambientali', marginX, y);
-      y += 8;
+      y += 6;
+      doc.setFontSize(9);
+      doc.text(`Dati del ${new Date(data.risks.updatedAt).toLocaleString('it-IT')}, previsione 7 giorni`, marginX, y);
+      y += 7;
       doc.setFontSize(10);
       const items: RiskItem[] = [data.risks.flood, data.risks.wind, data.risks.temperature, data.risks.snow, data.risks.seismic];
       items.forEach(item => {
@@ -133,7 +137,7 @@ export class PdfReportService {
 
     const safeName = data.camp.name.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'campo';
     const dateStr = data.createdAt.toISOString().slice(0, 10);
-    doc.save(`ScoutSafe_${safeName}_${dateStr}.pdf`);
+    await consegna(doc.output('blob'), `ScoutSafe_${safeName}_${dateStr}.pdf`);
   }
 
   private sectionTitle(doc: jsPDF, title: string, x: number, y: number): void {

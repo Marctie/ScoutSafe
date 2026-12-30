@@ -30,3 +30,80 @@ ion-tab-bar { --border: none; box-shadow: 0 -2px 8px rgba(0,0,0,0.15); }
 ion-toolbar { --border-width: 0; }
 
 .leaflet-container { z-index: 1; }
+
+/* ── Comuni ── */
+.risk-badge-basso { --background: #2dd36f; --color: #000; }
+.risk-badge-medio { --background: #ffc409; --color: #000; }
+.risk-badge-alto { --background: #c5283d; --color: #fff; }
+.risk-badge-sconosciuto { --background: #4a4d55; --color: #fff; }
+.risk-card-basso { border-left: 5px solid #2dd36f; }
+.risk-card-medio { border-left: 5px solid #ffc409; }
+.risk-card-alto { border-left: 5px solid #c5283d; }
+.risk-card-sconosciuto { border-left: 5px dashed #4a4d55; }
+
+ion-content { --background: #faf7ed; }
+ion-card { border-radius: 14px; }
+ion-badge { white-space: normal; }
+.pagina { max-width: 720px; margin: 0 auto; padding: 12px 12px 32px; }
+.pagina ion-card { margin: 0 0 14px; }
+.pagina h2 { font-size: 17px; font-weight: 700; color: #2c5234; margin: 0 0 8px; }
+.aiuto { color: #56606a; font-size: 14px; line-height: 1.45; margin: 6px 0; }
+.riga { display: flex; align-items: center; gap: 10px; }
+.riga > .cresce { flex: 1; min-width: 0; }
+.vuoto { text-align: center; padding: 28px 12px; }
+.vuoto .grande { font-size: 46px; }
+.avviso { border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; font-size: 14.5px; line-height: 1.45; background: #e6efe2; color: #234029; }
+.avviso.giallo { background: #ffefc2; color: #573d00; }
+.avviso.rosso { background: #fbdcdf; color: #6d101d; }
+.avviso ion-button { margin-top: 8px; }
+
+.barra { display: block; background: #4a3a1c; color: #fff; font-size: 13px; text-align: center; padding: 6px 10px; text-decoration: none; }
+.barra.chiara { background: #dfe9da; color: #234029; }
+.barra.rossa { background: #a81d30; color: #fff; }
+
+.accesso { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; padding: 28px 16px; }
+.accesso > * { width: 100%; max-width: 420px; }
+.accesso header { text-align: center; margin-bottom: 18px; }
+.accesso header img { width: 76px; height: 76px; border-radius: 18px; }
+.accesso h1 { font-size: 27px; font-weight: 800; color: #2c5234; margin: 8px 0 0; }
+.accesso form ion-input, .modulo ion-input, .modulo ion-textarea, .modulo ion-select { margin-bottom: 14px; --background: #fff; }
+.accesso .link { text-align: center; margin: 14px 0 0; font-size: 15px; }
+.accesso .link a { color: #2c5234; font-weight: 700; }
+.codice { font: 700 25px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 2px; text-align: center; background: #fff; border: 2px dashed #386641; border-radius: 12px; padding: 12px 8px; margin: 8px 0; color: #1d3522; user-select: all; overflow-wrap: anywhere; }
+
+app-mappa { display: block; position: relative; height: 260px; border-radius: 12px; overflow: hidden; border: 1px solid #b9c7b3; background: #e4e8dc; }
+.mappa-vuota { position: absolute; z-index: 900; left: 8px; right: 8px; bottom: 24px; margin: 0; background: #fffffff0; color: #333; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; pointer-events: none; }
+.segno > span { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); color: #fff; font-weight: 700; border: 2px solid #fff; box-shadow: 0 2px 6px #0006; font-size: 13px; }
+
+.sos { --background: #c5283d; --background-activated: #97182a; --color: #fff; font-weight: 800; }
+.dato { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid #ece7d6; }
+.dato:last-child { border-bottom: 0; }
+.dato > ion-icon { font-size: 21px; color: #386641; flex: none; margin-top: 2px; }
+.dato small { display: block; color: #56606a; font-size: 13px; }
+.dato strong { font-weight: 600; overflow-wrap: anywhere; }
+
+.chat { display: flex; flex-direction: column; gap: 6px; padding: 12px; max-width: 720px; margin: 0 auto; }
+.fumetto { max-width: 82%; align-self: flex-start; background: #fff; border-radius: 4px 14px 14px 14px; padding: 7px 11px; box-shadow: 0 1px 2px #0002; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fumetto.mio { align-self: flex-end; background: #dcead6; border-radius: 14px 4px 14px 14px; }
+.fumetto b { display: block; font-size: 13px; color: #9a5314; }
+.fumetto small { display: block; text-align: right; font-size: 11.5px; color: #56606a; margin-top: 2px; }
+.giorno { align-self: center; font-size: 12px; color: #56606a; background: #ece7d6; border-radius: 10px; padding: 2px 10px; margin: 6px 0; }
+.scrivi { display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px; background: #fff; max-width: 720px; margin: 0 auto; }
+.scrivi ion-textarea { --background: #f4f1e4; --border-radius: 18px; --padding-start: 14px; --padding-end: 14px; min-height: 40px; margin: 0; }
+.qr { width: min(88vw, 400px); height: auto; image-rendering: pixelated; border-radius: 12px; background: #fff; }
+.lettore video { width: 100%; max-height: 60vh; object-fit: cover; background: #000; display: block; }
+.lettore .aiuto, .lettore .avviso { margin: 12px 16px; }
+.passi { padding-left: 0; list-style: none; counter-reset: p; margin: 8px 0; }
+.passi li { counter-increment: p; position: relative; padding: 4px 0 10px 40px; line-height: 1.45; }
+.passi li::before { content: counter(p); position: absolute; left: 0; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #386641; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+:focus-visible { outline: 3px solid #bc6c25; outline-offset: 2px; }
+
+ion-button { text-transform: none; letter-spacing: 0; font-weight: 600; }
+// i testi delle spunte vanno a capo invece di essere tagliati
+ion-checkbox::part(label), ion-toggle::part(label) { white-space: normal; overflow: visible; margin-top: 8px; margin-bottom: 8px; }
+ion-segment-button { text-transform: none; letter-spacing: 0; --padding-start: 6px; --padding-end: 6px; min-width: 0; }
+.segno i { font-style: normal; transform: rotate(45deg); }
+
+// prima che l'app parta
+.avvio { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font: 17px/1.5 system-ui, sans-serif; color: #23402b;
+  button { font: inherit; font-weight: 600; padding: 12px 24px; border: 0; border-radius: 12px; background: #386641; color: #fff; } }

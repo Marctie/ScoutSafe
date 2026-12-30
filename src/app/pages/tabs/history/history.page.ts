@@ -1,5 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { AlertController, ToastController } from '@ionic/angular';
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { AlertController, IonicModule, ToastController } from '@ionic/angular';
+import { TracciamentoService } from '../../../services/tracciamento.service';
+import { colore, LIVELLI, voci } from '../risks/livelli';
 import { AuthService } from '../../../services/auth.service';
 import { SessionService } from '../../../services/session.service';
 import { PdfReportService } from '../../../services/pdf-report.service';
@@ -8,21 +11,25 @@ import { ScoutSession } from '../../../models/session.model';
 @Component({
   selector: 'app-history',
   templateUrl: './history.page.html',
-  styleUrls: ['./history.page.scss'],
-  standalone: false
+  standalone: true,
+  imports: [CommonModule, IonicModule]
 })
-export class HistoryPage implements OnInit {
+export class HistoryPage {
   private auth = inject(AuthService);
   private sessionSvc = inject(SessionService);
   private pdfSvc = inject(PdfReportService);
   private alertCtrl = inject(AlertController);
   private toast = inject(ToastController);
+  private tracciamento = inject(TracciamentoService);
+  readonly livelli = LIVELLI;
+  readonly colore = colore;
+  readonly voci = voci;
 
   sessions: ScoutSession[] = [];
   loading = false;
   expanded: string | null = null;
 
-  ngOnInit() { this.load(); }
+  ionViewWillEnter() { this.load(); }
 
   async load() {
     const user = this.auth.currentUser;
@@ -54,6 +61,7 @@ export class HistoryPage implements OnInit {
             try {
               await this.sessionSvc.deleteSession(session.id!);
               this.sessions = this.sessions.filter(s => s.id !== session.id);
+              this.tracciamento.evento('sessione_eliminata');
               const t = await this.toast.create({ message: 'Sessione eliminata', duration: 2000, color: 'success' });
               t.present();
             } catch {
@@ -67,19 +75,16 @@ export class HistoryPage implements OnInit {
     await alert.present();
   }
 
-  levelLabel(level: string): string {
-    return { nessuno: 'Nessuno', basso: 'Basso', medio: 'Medio', alto: 'ALTO' }[level] ?? level;
-  }
-
   async exportPdf(session: ScoutSession) {
     try {
-      this.pdfSvc.generate({
+      await this.pdfSvc.generate({
         camp: session.camp,
         createdAt: session.createdAt,
         knotResults: session.knotResults,
         risks: session.risks,
         notes: session.notes
       });
+      this.tracciamento.evento('pdf_esportato');
     } catch {
       const t = await this.toast.create({ message: 'Errore durante la generazione del PDF', duration: 3000, color: 'danger' });
       t.present();

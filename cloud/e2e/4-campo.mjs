@@ -1,0 +1,24 @@
+import { campo, foto, giro, nuovaEmail, ok, registra, SITO, swPronto, tasto, telefono, vedi } from "./base.mjs";
+await giro("4 campo", async b => {
+  const p = await telefono(b, "anna");
+  await registra(p, "Anna", nuovaEmail("a")); await swPronto(p);
+  const vai = v => p.goto(`${SITO}/app/#/tabs/${v}`);
+  await vai("risks"); ok(await vedi(p, /scegli dove sarà il campo/), "rischi: prima serve il campo");
+  await vai("setup"); await tasto(p, "Salva campo").click(); ok(await vedi(p, /almeno 3 lettere/), "campo senza nome rifiutato");
+  await campo(p, "nome").fill("Campo Livata"); await tasto(p, "Usa la mia posizione").click(); ok(await vedi(p, /Posizione trovata/), "GPS"); await tasto(p, "Salva campo").click(); ok(await vedi(p, /Campo salvato/), "campo salvato"); await foto(p, "campo");
+  ok(await p.locator(".leaflet-tile-loaded").first().waitFor({ timeout: 15000 }).then(() => true, () => false), "mappa caricata"); ok(await p.locator(".leaflet-marker-icon:visible").count() === 1, "segnaposto visibile"); await p.waitForTimeout(1500);
+  await vai("risks"); await tasto(p, /[Aa]nalizza/).click(); await vedi(p, /Open-Meteo/, 25000); await p.waitForTimeout(500); const r = await p.locator("[class*=risk-badge-]:visible").allInnerTexts(); ok(r.length === 5, "cinque rischi: " + r.join(", ")); await foto(p, "rischi");
+  await p.context().setOffline(true); await p.waitForTimeout(300); await tasto(p, /[Aa]nalizza/).click(); ok(await vedi(p, /NON sono stati valutati/), "senza rete non dice nessun rischio", JSON.stringify(await p.locator(".avviso:visible").allInnerTexts()) + (await p.locator("[class*=risk-badge-]:visible").allInnerTexts())); ok((await p.locator("[class*=risk-badge-]:visible").count()) === 5, "resta l'ultima analisi"); await foto(p, "rischi-offline");
+  await p.reload(); await vai("risks"); ok((await p.locator("[class*=risk-badge-]:visible").count()) === 5 || await vedi(p, /Open-Meteo/), "analisi conservata dopo la ricarica");
+  ok(await p.evaluate(async () => { for (const k of await caches.keys()) if (/mappa/.test(k) && (await (await caches.open(k)).keys()).length) return true; return false; }), "riquadri di mappa conservati");
+  await vai("setup"); await p.waitForTimeout(1200); ok(await p.locator(".leaflet-tile-loaded").count() > 0, "mappa gia' vista visibile senza rete");
+  await vai("knots"); await tasto(p, /Trova|Cerca|Consiglia/).click(); await p.waitForTimeout(500); await foto(p, "nodi"); ok(await vedi(p, /Come eseguirlo/), "nodi consigliati");
+  await vai("report"); await p.waitForTimeout(400); await foto(p, "rapporto"); await tasto(p, /Salva/).click(); ok(await vedi(p, /salvato nello storico/), "rapporto salvato senza rete");
+  const [pdf] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }).catch(() => null), tasto(p, /PDF/).click()]); ok(!!pdf && /\.pdf$/.test(pdf.suggestedFilename()), "PDF senza rete: " + pdf?.suggestedFilename());
+  await vai("history"); ok(await vedi(p, "Campo Livata"), "storico"); await foto(p, "storico");
+  await vai("profile"); await p.waitForTimeout(300); const [bk] = await Promise.all([p.waitForEvent("download").catch(() => null), tasto(p, "Esporta backup").click()]); ok(!!bk, "backup");
+  await tasto(p, "Svuota lo storico").click(); await p.locator("ion-alert button").filter({ hasText: "Elimina tutto" }).click(); await p.waitForTimeout(500);
+  await p.locator("input[type=file]").setInputFiles(await bk.path()); ok(await vedi(p, /Rapporti importati: 1/), "backup reimportato");
+  await p.locator("input[type=file]").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{rotto") }); ok(await vedi(p, /File non valido/), "backup rovinato rifiutato");
+  ok(!p.errori.length, "nessun errore in console", p.errori.join(" | ").slice(0, 900));
+});

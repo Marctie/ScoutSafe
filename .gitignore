@@ -68,3 +68,12 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Cloudflare
+/cloud/node_modules
+/cloud/public
+/cloud/dist
+/cloud/.cloudflare
+/cloud/.wrangler
+.dev.vars
+.env
